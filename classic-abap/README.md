@@ -8,6 +8,7 @@ Built as a learning and portfolio project to practise the patterns most often fo
 
 - Selection screen: company code (mandatory) and a vendor range
 - Reads open vendor items from `BSIK`
+- Signed amounts as in FBL1N: credit items (`SHKZG = H`, e.g. invoices) are negative, debit items (`S`, e.g. credit memos) are positive
 - Adds vendor names from `LFA1`
 - ALV output (`CL_SALV_TABLE`) with all standard toolbar functions and optimized column widths
 - Double-click on a line → FB03 with the document already loaded (first screen skipped)
@@ -26,8 +27,9 @@ Built as a learning and portfolio project to practise the patterns most often fo
 | `TYPES` / `DATA` | Output structure `open_item`, helper structure `vendor_name`, internal tables |
 | `PARAMETERS` / `SELECT-OPTIONS` | `company`, `vendors` |
 | `vendor_item_click_handler` (local class) | Static handler for the SALV `double_click` event |
-| `START-OF-SELECTION` | Calls the three FORM routines in order |
+| `START-OF-SELECTION` | Calls the four FORM routines in order |
 | `FORM get_open_items` | Selects open items from `BSIK`; stops with a message if nothing is found |
+| `FORM set_amount_signs` | Turns the amount of credit items (`SHKZG = H`) negative |
 | `FORM add_vendor_names` | Reads names from `LFA1` and fills them into the output table |
 | `FORM display_alv` | Builds and displays the ALV, registers the event handler |
 
@@ -40,6 +42,7 @@ Built as a learning and portfolio project to practise the patterns most often fo
 | `SORT` + `READ TABLE ... BINARY SEARCH` | Avoids a nested loop; lookup cost drops from linear to logarithmic (e.g. ~950,000 vs ~17,000 comparisons for 1,900 items × 500 vendors) |
 | `LOOP ... ASSIGNING <field-symbol>` | Changes table rows in place, without copying each row and without `MODIFY` |
 | `IF sy-subrc = 0` after `READ TABLE` | When no row is found, the work area keeps the previous row; without the check an item could receive the wrong vendor name |
+| Output amount typed `WRSHB` instead of `WRBTR` | `BSIK` stores amounts without a sign and keeps the debit/credit side in `SHKZG`. The domain of `WRBTR` has no sign flag, so ALV or its export may drop the minus; `WRSHB` is a signed amount type |
 | `CL_SALV_TABLE` | No own screen, container or field catalog needed; column texts come from the data elements |
 | `TRY ... CATCH cx_salv_msg` | Handles a failed ALV creation instead of a short dump |
 | Static event handler (`CLASS-METHODS`) | The handler keeps no state, so no object instance is required |
