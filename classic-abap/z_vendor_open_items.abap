@@ -16,7 +16,8 @@ TYPES: BEGIN OF open_item,
          belnr TYPE bsik-belnr,
          gjahr TYPE bsik-gjahr,
          budat TYPE bsik-budat,
-         wrbtr TYPE bsik-wrbtr,
+         shkzg TYPE bsik-shkzg,                " S = Wn (debet), H = Ma (kredyt)
+         wrshb TYPE wrshb,                     " kwota ze znakiem, jak w FBL1N
          waers TYPE bsik-waers,
        END OF open_item.
 
@@ -50,6 +51,7 @@ ENDCLASS.
 *----------------------------------------------------------------------*
 START-OF-SELECTION.
   PERFORM get_open_items.
+  PERFORM set_amount_signs.
   PERFORM add_vendor_names.
   PERFORM display_alv.
 
@@ -57,7 +59,7 @@ START-OF-SELECTION.
 *& Form get_open_items - otwarte pozycje z BSIK
 *&---------------------------------------------------------------------*
 FORM get_open_items.
-  SELECT bukrs lifnr belnr gjahr budat wrbtr waers
+  SELECT bukrs lifnr belnr gjahr budat shkzg wrbtr AS wrshb waers
     FROM bsik
     INTO CORRESPONDING FIELDS OF TABLE open_items
     WHERE bukrs = company
@@ -67,6 +69,19 @@ FORM get_open_items.
     MESSAGE 'Brak pozycji otwartych' TYPE 'S' DISPLAY LIKE 'E'.
     LEAVE LIST-PROCESSING.
   ENDIF.
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form set_amount_signs - znak kwoty wedlug strony Wn/Ma
+*&---------------------------------------------------------------------*
+* BSIK przechowuje kwoty bez znaku, a strone ksiegowania w SHKZG.
+* Jak w FBL1N: H (np. faktura) na minus, S (np. nota kredytowa) na plus.
+FORM set_amount_signs.
+  FIELD-SYMBOLS <open_item> TYPE open_item.
+
+  LOOP AT open_items ASSIGNING <open_item> WHERE shkzg = 'H'.
+    <open_item>-wrshb = <open_item>-wrshb * -1.
+  ENDLOOP.
 ENDFORM.
 
 *&---------------------------------------------------------------------*
